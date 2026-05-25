@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IB Physics HL Paper 1A Self-Marking Tool</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; padding: 20px; max-width: 820px; margin: 0 auto; }
+h1 { text-align: center; margin-bottom: 4px; font-size: 1.3rem; color: #1a237e; }
+.subtitle { text-align: center; font-size: 0.85rem; color: #666; margin-bottom: 20px; }
+.controls { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; }
+.controls select { flex: 1; padding: 10px; font-size: 1rem; border: 1px solid #ccc; border-radius: 6px; background: white; cursor: pointer; }
+.controls select:focus { border-color: #1976d2; outline: none; box-shadow: 0 0 0 2px rgba(25,118,210,0.15); }
+.score { font-size: 1.3rem; font-weight: bold; text-align: center; margin-bottom: 16px; padding: 12px; background: white; border-radius: 8px; border: 1px solid #e0e0e0; }
+.score.hidden { display: none; }
+#questionGrid { display: flex; flex-direction: column; gap: 4px; }
+.question-row { display: flex; align-items: center; padding: 6px 12px; background: white; border-radius: 6px; border: 1px solid #e0e0e0; gap: 10px; transition: background 0.15s, border-color 0.15s; }
+.question-row.correct { background: #e8f5e9; border-color: #4caf50; }
+.question-row.incorrect { background: #ffebee; border-color: #f44336; }
+.q-number { width: 38px; font-weight: 600; font-size: 0.9rem; flex-shrink: 0; color: #555; }
+.q-input { flex-shrink: 0; }
+.q-input input { width: 38px; height: 38px; text-align: center; font-size: 1rem; text-transform: uppercase; border: 1px solid #bbb; border-radius: 6px; background: white; }
+.q-input input:focus { border-color: #1976d2; outline: none; box-shadow: 0 0 0 2px rgba(25,118,210,0.15); }
+.q-radios { display: flex; gap: 4px; flex-wrap: wrap; }
+.q-radios input[type="radio"] { display: none; }
+.q-radios label { display: inline-block; cursor: pointer; padding: 6px 14px; border: 1px solid #bbb; border-radius: 20px; font-size: 0.85rem; font-weight: 500; background: white; user-select: none; transition: all 0.1s; }
+.q-radios label:hover { border-color: #1976d2; background: #e3f2fd; }
+.q-radios input[type="radio"]:checked + label { background: #1976d2; color: white; border-color: #1976d2; }
+.q-result { margin-left: auto; font-size: 0.9rem; white-space: nowrap; min-width: 36px; text-align: center; flex-shrink: 0; }
+.correct-mark { color: #2e7d32; font-weight: bold; font-size: 1.1rem; }
+.incorrect-mark { color: #c62828; font-weight: bold; font-size: 1.1rem; }
+.q-badge { font-size: 0.7rem; padding: 2px 6px; border-radius: 8px; font-weight: 600; flex-shrink: 0; }
+.q-topic { background: #e3f2fd; color: #1565c0; }
+.q-difficulty { background: #f3e5f5; color: #7b1fa2; }
+.btn-row { display: flex; gap: 10px; margin-top: 16px; }
+#breakdown { margin-top: 20px; background: white; border-radius: 8px; border: 1px solid #e0e0e0; overflow: hidden; }
+#breakdown.hidden { display: none; }
+#breakdown h3 { padding: 12px 16px; background: #fafafa; border-bottom: 1px solid #e0e0e0; font-size: 1rem; color: #333; }
+#breakdown table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+#breakdown th, #breakdown td { padding: 8px 16px; text-align: left; border-bottom: 1px solid #f0f0f0; }
+#breakdown th { background: #fafafa; font-weight: 600; color: #555; font-size: 0.8rem; text-transform: uppercase; }
+#breakdown .b-correct { color: #2e7d32; font-weight: 600; }
+#breakdown .b-wrong { color: #c62828; font-weight: 600; }
+.check-btn { flex: 1; padding: 14px; font-size: 1.1rem; font-weight: 600; background: #1976d2; color: white; border: none; border-radius: 8px; cursor: pointer; }
+.check-btn:hover:not(:disabled) { background: #1565c0; }
+.check-btn:disabled { background: #bbb; cursor: not-allowed; }
+.clear-btn { padding: 14px 20px; font-size: 1rem; background: white; color: #666; border: 1px solid #ccc; border-radius: 8px; cursor: pointer; }
+.clear-btn:hover { background: #f5f5f5; }
+.empty-msg { text-align: center; color: #999; padding: 40px 20px; font-size: 1.1rem; }
+@media (max-width: 600px) {
+  body { padding: 12px; }
+  .question-row { padding: 6px 8px; gap: 6px; flex-wrap: wrap; }
+  .q-number { width: 30px; font-size: 0.8rem; }
+  .q-input input { width: 32px; height: 32px; font-size: 0.9rem; }
+  .q-radios label { padding: 5px 10px; font-size: 0.8rem; }
+  .q-result { min-width: 28px; font-size: 0.8rem; }
+}
+</style>
+</head>
+<body>
+<h1>IB Physics HL Paper 1A</h1>
+<p class="subtitle">by Adrian Waddicor Educational Software</p>
+
+<div class="controls">
+  <select id="paperSelect">
+    <option value="">-- Select a paper --</option>
+  </select>
+</div>
+
+<div id="scoreDisplay" class="score hidden"></div>
+<div id="breakdown" class="hidden"></div>
+<div id="questionGrid">
+  <div class="empty-msg">Select a paper to begin.</div>
+</div>
+
+<div class="btn-row">
+  <button id="checkBtn" class="check-btn" disabled>Check Answers</button>
+  <button id="clearBtn" class="clear-btn" disabled>Clear</button>
+</div>
+
+<script>
+(function() {
+  const DB_NAME = 'ibPhysicsSelfMark';
+  const DB_VERSION = 1;
+  const SEED_VERSION = '4';
+
+  const seedPapers = [
+    { code: '2225-6707', title: 'Physics Higher level Paper 1A', year: 2025, session: 'May 2025', zone: 'TZ1 A/B/C afternoon', numQuestions: 40 },
+    { code: '2225-6713', title: 'Physics Higher level Paper 1A', year: 2025, session: 'May 2025', zone: 'TZ2 A/B/C afternoon', numQuestions: 40 },
+    { code: '8825-6719', title: 'Physics Higher level Paper 1A', year: 2025, session: 'November 2025', zone: 'TZ3 A/B/C afternoon', numQuestions: 40 }
+  ];
+
+  const seedQuestions = [
+    // === May 2025 TZ1 (2225-6707) ===
+    { paperCode: '2225-6707', questionNumber: 1, correctAnswer: 'B', topic: 'A.1', difficulty: 'AO1' },
+    { paperCode: '2225-6707', questionNumber: 2, correctAnswer: 'B', topic: 'A.1', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 3, correctAnswer: 'A', topic: 'A.2', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 4, correctAnswer: 'C', topic: 'A.2', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 5, correctAnswer: 'C', topic: 'A.2', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 6, correctAnswer: 'A', topic: 'A.3', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 7, correctAnswer: 'B', topic: 'A.4', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 8, correctAnswer: 'B', topic: 'A.4', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 9, correctAnswer: 'B', topic: 'A.5', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 10, correctAnswer: 'A', topic: 'B.1', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 11, correctAnswer: 'D', topic: 'B.2', difficulty: 'AO1' },
+    { paperCode: '2225-6707', questionNumber: 12, correctAnswer: 'C', topic: 'B.3', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 13, correctAnswer: 'C', topic: 'B.4', difficulty: 'AO1' },
+    { paperCode: '2225-6707', questionNumber: 14, correctAnswer: 'D', topic: 'B.5', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 15, correctAnswer: 'B', topic: 'B.5', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 16, correctAnswer: 'C', topic: 'B.5', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 17, correctAnswer: 'B', topic: 'C.1', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 18, correctAnswer: 'B', topic: 'C.2', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 19, correctAnswer: 'D', topic: 'C.1', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 20, correctAnswer: 'C', topic: 'C.3', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 21, correctAnswer: 'C', topic: 'C.3', difficulty: 'AO3' },
+    { paperCode: '2225-6707', questionNumber: 22, correctAnswer: 'C', topic: 'C.4', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 23, correctAnswer: 'D', topic: 'C.3', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 24, correctAnswer: 'B', topic: 'D.1', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 25, correctAnswer: 'A', topic: 'D.1', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 26, correctAnswer: 'A', topic: 'D.2', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 27, correctAnswer: 'D', topic: 'D.2', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 28, correctAnswer: 'A', topic: 'D.2', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 29, correctAnswer: 'C', topic: 'D.2', difficulty: 'AO3' },
+    { paperCode: '2225-6707', questionNumber: 30, correctAnswer: 'B', topic: 'E.1', difficulty: 'AO1' },
+    { paperCode: '2225-6707', questionNumber: 31, correctAnswer: 'D', topic: 'D.4', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 32, correctAnswer: 'A', topic: 'E.1', difficulty: 'AO1' },
+    { paperCode: '2225-6707', questionNumber: 33, correctAnswer: 'C', topic: 'E.1', difficulty: 'AO1' },
+    { paperCode: '2225-6707', questionNumber: 34, correctAnswer: 'A', topic: 'E.2', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 35, correctAnswer: 'A', topic: 'E.2', difficulty: 'AO1' },
+    { paperCode: '2225-6707', questionNumber: 36, correctAnswer: 'A', topic: 'E.3', difficulty: 'AO1' },
+    { paperCode: '2225-6707', questionNumber: 37, correctAnswer: 'A', topic: 'E.3', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 38, correctAnswer: 'D', topic: 'E.4', difficulty: 'AO1' },
+    { paperCode: '2225-6707', questionNumber: 39, correctAnswer: 'C', topic: 'E.4', difficulty: 'AO2' },
+    { paperCode: '2225-6707', questionNumber: 40, correctAnswer: 'D', topic: 'E.5', difficulty: 'AO2' },
+
+    // === May 2025 TZ2 (2225-6713) ===
+    { paperCode: '2225-6713', questionNumber: 1, correctAnswer: 'B', topic: 'A.1', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 2, correctAnswer: 'C', topic: 'A.1', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 3, correctAnswer: 'D', topic: 'A.2', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 4, correctAnswer: 'D', topic: 'A.2', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 5, correctAnswer: 'D', topic: 'A.2', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 6, correctAnswer: 'A', topic: 'A.4', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 7, correctAnswer: 'D', topic: 'A.4', difficulty: 'AO1' },
+    { paperCode: '2225-6713', questionNumber: 8, correctAnswer: 'C', topic: 'A.4', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 9, correctAnswer: 'C', topic: 'B.1', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 10, correctAnswer: 'C', topic: 'B.2', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 11, correctAnswer: 'C', topic: 'B.3', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 12, correctAnswer: 'D', topic: 'B.4', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 13, correctAnswer: 'C', topic: 'B.5', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 14, correctAnswer: 'D', topic: 'B.5', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 15, correctAnswer: 'D', topic: 'C.1', difficulty: 'AO1' },
+    { paperCode: '2225-6713', questionNumber: 16, correctAnswer: 'B', topic: 'C.1', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 17, correctAnswer: 'B', topic: 'C.2', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 18, correctAnswer: 'A', topic: 'C.2', difficulty: 'AO1' },
+    { paperCode: '2225-6713', questionNumber: 19, correctAnswer: 'A', topic: 'C.4', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 20, correctAnswer: 'B', topic: 'C.1', difficulty: 'AO1' },
+    { paperCode: '2225-6713', questionNumber: 21, correctAnswer: 'A', topic: 'D.1', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 22, correctAnswer: 'B', topic: 'D.2', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 23, correctAnswer: 'C', topic: 'D.2', difficulty: 'AO1' },
+    { paperCode: '2225-6713', questionNumber: 24, correctAnswer: 'B', topic: 'D.2', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 25, correctAnswer: 'A', topic: 'D.2', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 26, correctAnswer: 'A', topic: 'D.2', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 27, correctAnswer: 'A', topic: 'D.2', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 28, correctAnswer: 'B', topic: 'D.4', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 29, correctAnswer: 'A', topic: 'D.4', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 30, correctAnswer: 'D', topic: 'D.4', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 31, correctAnswer: 'A', topic: 'B.3', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 32, correctAnswer: 'D', topic: 'E.1', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 33, correctAnswer: 'C', topic: 'E.1', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 34, correctAnswer: 'B', topic: 'E.2', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 35, correctAnswer: 'B', topic: 'E.2', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 36, correctAnswer: 'C', topic: 'E.5', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 37, correctAnswer: 'A', topic: 'E.3', difficulty: 'AO1' },
+    { paperCode: '2225-6713', questionNumber: 38, correctAnswer: 'C', topic: 'E.3', difficulty: 'AO2' },
+    { paperCode: '2225-6713', questionNumber: 39, correctAnswer: 'D', topic: 'E.4', difficulty: 'AO1' },
+    { paperCode: '2225-6713', questionNumber: 40, correctAnswer: 'B', topic: 'E.5', difficulty: 'AO2' },
+
+    // === November 2025 TZ3 (8825-6719) ===
+    { paperCode: '8825-6719', questionNumber: 1, correctAnswer: 'A', topic: 'A.1', difficulty: 'AO1' },
+    { paperCode: '8825-6719', questionNumber: 2, correctAnswer: 'C', topic: 'A.1', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 3, correctAnswer: 'B', topic: 'A.2', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 4, correctAnswer: 'C', topic: 'A.3', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 5, correctAnswer: 'B', topic: 'A.2', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 6, correctAnswer: 'D', topic: 'A.3', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 7, correctAnswer: 'B', topic: 'A.4', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 8, correctAnswer: 'B', topic: 'A.5', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 9, correctAnswer: 'A', topic: 'A.5', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 10, correctAnswer: 'D', topic: 'B.1', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 11, correctAnswer: 'D', topic: 'B.1', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 12, correctAnswer: 'C', topic: 'B.2', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 13, correctAnswer: 'B', topic: 'B.3', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 14, correctAnswer: 'A', topic: 'B.1', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 15, correctAnswer: 'C', topic: 'B.4', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 16, correctAnswer: 'C', topic: 'B.4', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 17, correctAnswer: 'B', topic: 'B.5', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 18, correctAnswer: 'A', topic: 'C.1', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 19, correctAnswer: 'A', topic: 'C.1', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 20, correctAnswer: 'A', topic: 'C.3', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 21, correctAnswer: 'B', topic: 'C.3', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 22, correctAnswer: 'C', topic: 'C.3', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 23, correctAnswer: 'A', topic: 'C.3', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 24, correctAnswer: 'C', topic: 'C.4', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 25, correctAnswer: 'D', topic: 'C.5', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 26, correctAnswer: 'A', topic: 'D.1', difficulty: 'AO1' },
+    { paperCode: '8825-6719', questionNumber: 27, correctAnswer: 'C', topic: 'D.1', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 28, correctAnswer: 'C', topic: 'D.1', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 29, correctAnswer: 'B', topic: 'D.1', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 30, correctAnswer: 'D', topic: 'D.2', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 31, correctAnswer: 'C', topic: 'D.2', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 32, correctAnswer: 'B', topic: 'D.2', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 33, correctAnswer: 'B', topic: 'E.1', difficulty: 'AO1' },
+    { paperCode: '8825-6719', questionNumber: 34, correctAnswer: 'D', topic: 'E.1', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 35, correctAnswer: 'D', topic: 'E.2', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 36, correctAnswer: 'D', topic: 'E.2', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 37, correctAnswer: 'C', topic: 'E.1', difficulty: 'AO2' },
+    { paperCode: '8825-6719', questionNumber: 38, correctAnswer: 'D', topic: 'E.4', difficulty: 'AO1' },
+    { paperCode: '8825-6719', questionNumber: 39, correctAnswer: 'A', topic: 'E.5', difficulty: 'AO1' },
+    { paperCode: '8825-6719', questionNumber: 40, correctAnswer: 'B', topic: 'E.5', difficulty: 'AO2' }
+  ];
+
+  function openDB() {
+    return new Promise(function(resolve, reject) {
+      var request = indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = function(event) {
+        var db = event.target.result;
+        if (!db.objectStoreNames.contains('papers')) {
+          db.createObjectStore('papers', { keyPath: 'id', autoIncrement: true });
+        }
+        if (!db.objectStoreNames.contains('questions')) {
+          var store = db.createObjectStore('questions', { keyPath: 'id', autoIncrement: true });
+          store.createIndex('paperCode', 'paperCode', { unique: false });
+        }
+      };
+      request.onsuccess = function(event) { resolve(event.target.result); };
+      request.onerror = function(event) { reject(event.target.error); };
+    });
+  }
+
+  function ensureSeeded(db) {
+    return new Promise(function(resolve, reject) {
+      var current = localStorage.getItem('seedVersion');
+      if (current === SEED_VERSION) {
+        resolve();
+        return;
+      }
+      var seedTx = db.transaction(['papers', 'questions'], 'readwrite');
+      seedTx.objectStore('papers').clear();
+      seedTx.objectStore('questions').clear();
+      seedTx.oncomplete = function() {
+        var writeTx = db.transaction(['papers', 'questions'], 'readwrite');
+        seedPapers.forEach(function(p) {
+          writeTx.objectStore('papers').add(p);
+        });
+        seedQuestions.forEach(function(q) {
+          writeTx.objectStore('questions').add(q);
+        });
+        writeTx.oncomplete = function() {
+          localStorage.setItem('seedVersion', SEED_VERSION);
+          resolve();
+        };
+        writeTx.onerror = function(event) { reject(event.target.error); };
+      };
+      seedTx.onerror = function(event) { reject(event.target.error); };
+    });
+  }
+
+  function getAllPapers(db) {
+    return new Promise(function(resolve, reject) {
+      var tx = db.transaction('papers', 'readonly');
+      var store = tx.objectStore('papers');
+      var req = store.getAll();
+      req.onsuccess = function() { resolve(req.result); };
+      req.onerror = function(event) { reject(event.target.error); };
+    });
+  }
+
+  function getQuestionsForPaper(db, paperCode) {
+    return new Promise(function(resolve, reject) {
+      var tx = db.transaction('questions', 'readonly');
+      var store = tx.objectStore('questions');
+      var index = store.index('paperCode');
+      var req = index.getAll(paperCode);
+      req.onsuccess = function() {
+        req.result.sort(function(a, b) { return a.questionNumber - b.questionNumber; });
+        resolve(req.result);
+      };
+      req.onerror = function(event) { reject(event.target.error); };
+    });
+  }
+
+  var dbPromise = openDB().then(function(db) {
+    return ensureSeeded(db).then(function() { return db; });
+  });
+
+  var currentPaperCode = null;
+
+  function populatePaperSelect() {
+    var select = document.getElementById('paperSelect');
+    select.innerHTML = '<option value="">-- Select a paper --</option>';
+    dbPromise.then(function(db) {
+      return getAllPapers(db);
+    }).then(function(papers) {
+      papers.forEach(function(p) {
+        var opt = document.createElement('option');
+        opt.value = p.code;
+        opt.textContent = p.code + ' \u2014 ' + p.session + ' ' + p.title;
+        select.appendChild(opt);
+      });
+      var stored = localStorage.getItem('selectedPaper');
+      if (stored) { select.value = stored; }
+      if (select.value) {
+        onPaperSelect(select.value);
+      }
+    });
+  }
+
+  function renderQuestions(paperCode) {
+    var paper = seedPapers.find(function(p) { return p.code === paperCode; });
+    if (!paper) return;
+    var num = paper.numQuestions;
+    var qData = [];
+    seedQuestions.forEach(function(q) {
+      if (q.paperCode === paperCode) qData[q.questionNumber] = q;
+    });
+    var grid = document.getElementById('questionGrid');
+    grid.innerHTML = '';
+    for (var i = 1; i <= num; i++) {
+      var row = document.createElement('div');
+      row.className = 'question-row';
+      row.id = 'qrow-' + i;
+
+      var numDiv = document.createElement('div');
+      numDiv.className = 'q-number';
+      numDiv.textContent = 'Q' + i;
+
+      var badgeDiv = document.createElement('div');
+      badgeDiv.style.cssText = 'display:flex;flex-direction:column;gap:2px;flex-shrink:0;';
+      var info = qData[i] || {};
+      var topicSpan = document.createElement('span');
+      topicSpan.className = 'q-badge q-topic';
+      topicSpan.textContent = info.topic || '';
+      var diffSpan = document.createElement('span');
+      diffSpan.className = 'q-badge q-difficulty';
+      diffSpan.textContent = info.difficulty || '';
+      badgeDiv.appendChild(topicSpan);
+      badgeDiv.appendChild(diffSpan);
+
+      var inputDiv = document.createElement('div');
+      inputDiv.className = 'q-input';
+      var textInput = document.createElement('input');
+      textInput.type = 'text';
+      textInput.id = 'q-' + i + '-text';
+      textInput.maxLength = 1;
+      textInput.autocomplete = 'off';
+      textInput.addEventListener('input', function(qNum) {
+        return function() {
+          var val = textInput.value.toUpperCase();
+          if (val && !val.match(/^[ABCD]$/)) {
+            textInput.value = '';
+            return;
+          }
+          textInput.value = val;
+          if (val.match(/^[ABCD]$/)) {
+            var radio = document.getElementById('q-' + qNum + '-' + val);
+            if (radio) radio.checked = true;
+          }
+          clearFeedback(qNum);
+          saveSingleAnswer(qNum);
+        };
+      }(i));
+      inputDiv.appendChild(textInput);
+
+      var radiosDiv = document.createElement('div');
+      radiosDiv.className = 'q-radios';
+      var labels = ['A', 'B', 'C', 'D'];
+      labels.forEach(function(l) {
+        var radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'q-' + i;
+        radio.value = l;
+        radio.id = 'q-' + i + '-' + l;
+        radio.addEventListener('change', function(qNum, letter) {
+          return function() {
+            if (radio.checked) {
+              var inp = document.getElementById('q-' + qNum + '-text');
+              inp.value = letter;
+              clearFeedback(qNum);
+              saveSingleAnswer(qNum);
+            }
+          };
+        }(i, l));
+        var label = document.createElement('label');
+        label.htmlFor = 'q-' + i + '-' + l;
+        label.textContent = l;
+        radiosDiv.appendChild(radio);
+        radiosDiv.appendChild(label);
+      });
+
+      var resultDiv = document.createElement('div');
+      resultDiv.className = 'q-result';
+      resultDiv.id = 'q-' + i + '-result';
+
+      row.appendChild(numDiv);
+      row.appendChild(badgeDiv);
+      row.appendChild(inputDiv);
+      row.appendChild(radiosDiv);
+      row.appendChild(resultDiv);
+      grid.appendChild(row);
+    }
+  }
+
+  function loadSavedAnswers(paperCode) {
+    var stored = localStorage.getItem('answers-' + paperCode);
+    if (stored) {
+      try {
+        var answers = JSON.parse(stored);
+        for (var qNum in answers) {
+          if (answers.hasOwnProperty(qNum)) {
+            var val = answers[qNum];
+            var input = document.getElementById('q-' + qNum + '-text');
+            if (input) { input.value = val; }
+            var radio = document.getElementById('q-' + qNum + '-' + val);
+            if (radio) { radio.checked = true; }
+          }
+        }
+      } catch (e) {}
+    }
+  }
+
+  function saveSingleAnswer(qNum) {
+    if (!currentPaperCode) return;
+    var input = document.getElementById('q-' + qNum + '-text');
+    if (!input) return;
+    var raw = localStorage.getItem('answers-' + currentPaperCode);
+    var answers = {};
+    if (raw) { try { answers = JSON.parse(raw); } catch (e) {} }
+    answers[qNum] = input.value;
+    localStorage.setItem('answers-' + currentPaperCode, JSON.stringify(answers));
+  }
+
+  function saveAllAnswers() {
+    if (!currentPaperCode) return;
+    var answers = {};
+    for (var i = 1; i <= 40; i++) {
+      var input = document.getElementById('q-' + i + '-text');
+      if (input && input.value) {
+        answers[i] = input.value;
+      }
+    }
+    localStorage.setItem('answers-' + currentPaperCode, JSON.stringify(answers));
+  }
+
+  function clearFeedback(qNum) {
+    var row = document.getElementById('qrow-' + qNum);
+    if (row) {
+      row.classList.remove('correct', 'incorrect');
+    }
+    var result = document.getElementById('q-' + qNum + '-result');
+    if (result) { result.innerHTML = ''; }
+  }
+
+  function onPaperSelect(code) {
+    currentPaperCode = code;
+    localStorage.setItem('selectedPaper', code);
+    var scoreDisplay = document.getElementById('scoreDisplay');
+    scoreDisplay.classList.add('hidden');
+    document.getElementById('breakdown').classList.add('hidden');
+    document.getElementById('checkBtn').disabled = !code;
+    document.getElementById('clearBtn').disabled = !code;
+    if (!code) {
+      document.getElementById('questionGrid').innerHTML = '<div class="empty-msg">Select a paper to begin.</div>';
+      return;
+    }
+    renderQuestions(code);
+    loadSavedAnswers(code);
+  }
+
+  document.getElementById('paperSelect').addEventListener('change', function() {
+    onPaperSelect(this.value);
+  });
+
+  document.getElementById('checkBtn').addEventListener('click', async function() {
+    if (!currentPaperCode) return;
+    var db = await dbPromise;
+    var questions = await getQuestionsForPaper(db, currentPaperCode);
+    var correctCount = 0;
+    var total = questions.length;
+    for (var i = 0; i < total; i++) {
+      var q = questions[i];
+      var qNum = q.questionNumber;
+      var correctAnswer = q.correctAnswer;
+      var input = document.getElementById('q-' + qNum + '-text');
+      var studentAnswer = (input ? input.value.toUpperCase() : '');
+      var isCorrect = studentAnswer === correctAnswer;
+      if (isCorrect) { correctCount++; }
+      var row = document.getElementById('qrow-' + qNum);
+      var result = document.getElementById('q-' + qNum + '-result');
+      row.classList.remove('correct', 'incorrect');
+      if (studentAnswer && studentAnswer.match(/^[ABCD]$/)) {
+        if (isCorrect) {
+          row.classList.add('correct');
+          result.innerHTML = '<span class="correct-mark">&#10003;</span>';
+        } else {
+          row.classList.add('incorrect');
+          result.innerHTML = '<span class="incorrect-mark">&#10007; ' + correctAnswer + '</span>';
+        }
+      } else {
+        row.classList.add('incorrect');
+        result.innerHTML = '<span class="incorrect-mark">&#10007; ' + correctAnswer + '</span>';
+      }
+    }
+    var scoreDisplay = document.getElementById('scoreDisplay');
+    scoreDisplay.textContent = correctCount + ' / ' + total;
+    scoreDisplay.className = 'score';
+    saveAllAnswers();
+
+    // Build performance breakdown
+    var breakdown = document.getElementById('breakdown');
+    var topicMap = {};
+    questions.forEach(function(q) {
+      var key = q.topic || 'Other';
+      if (!topicMap[key]) topicMap[key] = { total: 0, correct: 0, label: q.topic || 'Other' };
+      topicMap[key].total++;
+      var input = document.getElementById('q-' + q.questionNumber + '-text');
+      var studentAnswer = (input ? input.value.toUpperCase() : '');
+      if (studentAnswer === q.correctAnswer) topicMap[key].correct++;
+    });
+    var sortedTopics = Object.keys(topicMap).sort();
+    var html = '<h3>Performance by Topic</h3><table><thead><tr><th>Topic</th><th>Score</th><th>%</th></tr></thead><tbody>';
+    sortedTopics.forEach(function(key) {
+      var t = topicMap[key];
+      var pct = t.total > 0 ? Math.round(t.correct / t.total * 100) : 0;
+      html += '<tr><td><strong>' + t.label + '</strong></td><td><span class="b-correct">' + t.correct + '</span> / ' + t.total + '</td><td>' + pct + '%</td></tr>';
+    });
+    html += '</tbody></table>';
+    breakdown.innerHTML = html;
+    breakdown.classList.remove('hidden');
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', function() {
+    if (!currentPaperCode) return;
+    var paper = seedPapers.find(function(p) { return p.code === currentPaperCode; });
+    if (paper) {
+      for (var i = 1; i <= paper.numQuestions; i++) {
+        var input = document.getElementById('q-' + i + '-text');
+        if (input) { input.value = ''; }
+        var radios = document.querySelectorAll('input[name="q-' + i + '"]');
+        radios.forEach(function(r) { r.checked = false; });
+        clearFeedback(i);
+      }
+      localStorage.removeItem('answers-' + currentPaperCode);
+      document.getElementById('scoreDisplay').classList.add('hidden');
+      document.getElementById('breakdown').classList.add('hidden');
+    }
+  });
+
+  populatePaperSelect();
+})();
+</script>
+</body>
+</html>
